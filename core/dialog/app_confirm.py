@@ -26,11 +26,7 @@ def offer_top_app(
     max_attempts: int = 3,
     max_no_response: int = 3,
 ):
-    """Пропонує відкрити одразу найкращий застосунок.
-
-    Повертає: "accept" - відкрити, "deny" - показати список,
-    "keep" - залишити слово як є, "cancel" - зупинити підбір.
-    """
+    """Пропонує застосунок і повертає рішення користувача."""
     name = display_name(app)
 
     if reason == "usage":
@@ -61,11 +57,9 @@ def offer_top_app(
         no_response_streak = 0
         attempt += 1
 
-        # Номер стосується списку, який ще не озвучено - показуємо список
         if parse_number(answer) is not None:
             return "deny"
 
-        # Знайоме слово класифікується, невідоме - запускається learn_new_word
         result = classify_answer(answer, commands, source, recognizer, stdout)
 
         if result == "confirm":

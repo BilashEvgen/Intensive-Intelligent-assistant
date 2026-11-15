@@ -11,12 +11,30 @@ pygame.mixer.init()
 VOICE = "uk-UA-PolinaNeural"
 RATE = "+20%"
 
-# Кеш озвучених фраз: короткі типові фрази (уточнювальні питання) звучать без затримки на мережу
 CACHE_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "tts_cache"
 )
 
-def speak_task(text: str):
+speak_listener = None
+
+
+def set_speak_listener(listener):
+    global speak_listener
+    speak_listener = listener
+
+
+def notify_speak(text: str):
+    if speak_listener is None:
+        return
+    try:
+        speak_listener(text)
+    except Exception:
+        pass
+
+
+def speak_task(text: str, notify: bool = True):
+    if notify:
+        notify_speak(text)
     file_name = f"voice_{int(time.time())}.mp3"
     try:
         async def generate():
@@ -92,6 +110,7 @@ def prewarm_cache(phrases):
 
 def speak_cached(text: str):
     """Відтворює фразу з кешу; якщо її там немає - озвучує звичайним способом і кешує."""
+    notify_speak(text)
     path = cache_path(text)
 
     if not os.path.exists(path):
@@ -102,7 +121,7 @@ def speak_cached(text: str):
             os.replace(tmp, path)
         except Exception as error:
             print(f"Помилка кешу звуку: {error}")
-            speak_task(text)
+            speak_task(text, notify=False)
             return
 
     try:

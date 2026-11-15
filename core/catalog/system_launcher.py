@@ -6,7 +6,6 @@ from core.catalog.system_apps import app_match_score
 SYSTEM_MATCH_STRICT = 0.85
 SYSTEM_MATCH_LOOSE = 0.7
 
-# Вбудовані застосунки та розділи Windows: (назва, запуск, варіанти назв українською/російською/англійською)
 SYSTEM_TARGETS = (
     {"title": "Параметри", "target": "ms-settings:",
     "names": ["параметри", "параметри windows", "параметри віндовс", "налаштування", "налаштування windows",
@@ -90,7 +89,6 @@ def launch_system_target(entry: dict):
     os.startfile(entry["target"])
 
 
-# Процеси вбудованих застосунків (запасне закриття, якщо вікна не знайдено)
 SYSTEM_PROCESSES = {
     "Параметри": ("SystemSettings.exe",),
     "Калькулятор": ("CalculatorApp.exe", "Calculator.exe"),

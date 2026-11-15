@@ -9,11 +9,11 @@ class Command_phrase(BASE):
     phrase = Column(String(200), nullable=False)
     table_args = (UniqueConstraint('category', 'phrase', name='unique_category_phrase'),)
 db_path = settings.DATABASES['default']['NAME']
-_engine = create_engine(f'sqlite:///{db_path}')
-Session = sessionmaker(bind = _engine)
+engine = create_engine(f'sqlite:///{db_path}')
+Session = sessionmaker(bind = engine)
 CATEGORIES = ("open","close","add_command","delete_command","confirm","deny","cancel","keep","add_letter","remove_letter",)
 def init_db():
-    BASE.metadata.create_all(_engine)
+    BASE.metadata.create_all(engine)
 def load_phrases():
     init_db()
     commands = {

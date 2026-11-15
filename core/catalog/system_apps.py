@@ -121,7 +121,7 @@ def scan_apps_mac_linux() -> dict:
     apps = {}
     search_dirs = ["/Applications", os.path.expanduser("~/Applications"), "/usr/share/applications"]
 
-    def _collect(directory):
+    def collect(directory):
         if not os.path.exists(directory):
             return
         for entry in os.listdir(directory):
@@ -137,12 +137,12 @@ def scan_apps_mac_linux() -> dict:
         if not os.path.exists(search_dir):
             continue
 
-        _collect(search_dir)
+        collect(search_dir)
 
         for entry in os.listdir(search_dir):
             subdir = os.path.join(search_dir, entry)
             if os.path.isdir(subdir) and not entry.lower().endswith((".app",)):
-                _collect(subdir)
+                collect(subdir)
 
     return apps
 

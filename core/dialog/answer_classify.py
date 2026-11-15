@@ -2,6 +2,8 @@ from core.language.fuzzy_match import find_best_keyword_match, similarity
 
 ACTION_VERB_THRESHOLD = 0.8
 
+POLITE_WORDS = {"будь", "ласка", "будьте", "ласкаво", "мені", "ну", "будь-ласка"}
+
 def normalize_words(text: str):
     return [w.strip(",.!?") for w in text.lower().split()]
 
@@ -11,7 +13,7 @@ def matches_action(text: str, keyword_variants: list) -> bool:
     if not text:
         return False
 
-    text_words = normalize_words(text)
+    text_words = [w for w in normalize_words(text) if w not in POLITE_WORDS]
 
     for variant in keyword_variants:
         verb = variant.lower().split()[0]

@@ -13,10 +13,8 @@ CLOSE_THRESHOLD = 0.8
 COMMAND_MATCH_THRESHOLD = 0.8
 CLOSE_WAIT_SECONDS = 2.5
 
-# У браузерів заголовок вікна - це вкладка, тому за заголовком їх не закриваємо
 BROWSER_EXES = {"chrome.exe", "msedge.exe", "firefox.exe", "opera.exe", "brave.exe", "vivaldi.exe"}
 SHELL_TITLES = {"program manager"}
-# Ці процеси ніколи не завершуємо примусово (закриття explorer.exe прибере панель завдань)
 NEVER_KILL = {"explorer.exe"}
 
 
@@ -88,12 +86,7 @@ def find_windows_to_close(names: list, exes: set, windows: list) -> list:
 
 
 def close_by_voice(candidates: list):
-    """Закриває програму за почутою назвою.
-
-    Повертає (статус, назва): "closed" - закрилась, "pending" - вікно ще відкрите
-    (ймовірно, питає про збереження), "killed" - завершено процес без вікон,
-    "not_found" - не знайдено, "unsupported" - не Windows.
-    """
+    """Закриває застосунок і повертає статус операції та його назву."""
     if platform.system() != "Windows":
         return "unsupported", ""
 
@@ -116,7 +109,6 @@ def close_by_voice(candidates: list):
         pending = [window for window in group if window["hwnd"] in still_open]
         return ("pending" if pending else "closed"), label
 
-    # Вікон немає - завершуємо фонові процеси, якщо знаємо їхні імена
     processes = set(exes)
     if entry:
         processes.update(SYSTEM_PROCESSES.get(entry["title"], ()))

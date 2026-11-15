@@ -4,12 +4,12 @@ from core.voice.voice_input import get_voice_input
 from core.language.fuzzy_match import similarity
 from core.dialog.answer_classify import is_cancel, is_confirm, classify_answer
 
-_STEP_ATTEMPTS = 4
+STEP_ATTEMPTS = 4
 
-_MIN_MATCH_SCORE = 0.5
+MIN_MATCH_SCORE = 0.5
 
 
-def _find_command_by_spoken_keyword(spoken_text: str):
+def find_command_by_spoken_keyword(spoken_text: str):
     """Знаходить команду за схожим ключовим словом."""
     best_app = None
     best_score = 0.0
@@ -37,7 +37,7 @@ def delete_app_command_voice(source, recognizer, commands: dict, stdout=None):
     """Видаляє збережену команду голосом після підтвердження."""
     keyword_text = None
 
-    for attempt in range(_STEP_ATTEMPTS):
+    for attempt in range(STEP_ATTEMPTS):
         if attempt == 0:
             speak_task('Яку команду видалити? Назвіть її ключове слово. Або скажіть стоп')
         else:
@@ -59,13 +59,13 @@ def delete_app_command_voice(source, recognizer, commands: dict, stdout=None):
         speak_async("Не вдалося розпізнати команду, спробуйте пізніше")
         return
 
-    found_app, score = _find_command_by_spoken_keyword(keyword_text)
+    found_app, score = find_command_by_spoken_keyword(keyword_text)
 
-    if not found_app or score < _MIN_MATCH_SCORE:
+    if not found_app or score < MIN_MATCH_SCORE:
         speak_async(f'Я не знайшла збереженої команди схожої на "{keyword_text}"')
         return
 
-    for attempt in range(_STEP_ATTEMPTS):
+    for attempt in range(STEP_ATTEMPTS):
         if attempt == 0:
             speak_task(f'Видалити "{found_app.app_name}"? "Так" або "стоп"')
         else:

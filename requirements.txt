@@ -7,3 +7,4 @@ asyncio
 requests
 SQLAlchemy
 psutil
+PyQt6

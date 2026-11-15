@@ -13,7 +13,7 @@ python manage.py startapp 'name' - команда для створення дж
 
 management/commands - папка, яка відповідає за зберігання основних команд
 
-voice, dialog, language, phrases, catalog, launcher, usage, processes - пакети з додатковим кодом, розкладені за змістом:
+voice, dialog, language, phrases, catalog, launcher, usage, processes, files - пакети з додатковим кодом, розкладені за змістом:
   voice - розпізнавання, озвучення та вимова слів по літерах
   dialog - розуміння відповідей, уточнення, підтвердження вибору
   language - нечіткий пошук і словники
@@ -22,6 +22,7 @@ voice, dialog, language, phrases, catalog, launcher, usage, processes - паке
   launcher - пошук шляху та запуск програм і системних розділів Windows
   usage - статистика запусків і розподіл програм на основні та службові
   processes - запущені програми та вікна, закриття програм
+  files - окрема БД files_index.sqlite3 з файлами й папками ПК (інкрементальний скан, видалення зниклих), пошук за назвою, відкриття папок і запуск файлів
 
 __init__.py - файл, який дозволяє читати папку як модуль
 

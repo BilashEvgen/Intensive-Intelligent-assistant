@@ -6,13 +6,19 @@ PHRASE_THRESHOLD = 0.1
 NON_SPEAKING_DURATION = 0.3
 LANGUAGE = "uk-UA"
 
+answer_provider = None
+
+
+def set_answer_provider(provider):
+    global answer_provider
+    answer_provider = provider
+
 
 def configure_recognizer(recognizer):
     """Налаштовує розпізнавач так, щоб він приймав і дуже короткі фрази ("так", "ні", "хром")."""
     recognizer.dynamic_energy_threshold = False
     recognizer.energy_threshold = ENERGY_THRESHOLD
     recognizer.pause_threshold = PAUSE_THRESHOLD
-    # За замовчуванням 0.3 с: усе, що коротше, вважається шумом і відкидається
     recognizer.phrase_threshold = PHRASE_THRESHOLD
     recognizer.non_speaking_duration = NON_SPEAKING_DURATION
 
@@ -39,6 +45,9 @@ def get_voice_variants(
     stdout=None,
 ) -> list:
     """Слухає один запит і повертає всі варіанти розпізнавання (порожній список - нічого не почула)."""
+    if answer_provider is not None:
+        return answer_provider.get_variants()
+
     try:
         if pre_delay:
             time.sleep(pre_delay)
@@ -66,6 +75,10 @@ def get_voice_input(
     recalibrate: bool = False,
 ):
     """Слухає один голосовий запит і повертає текст або None."""
+    if answer_provider is not None:
+        variants = answer_provider.get_variants()
+        return variants[0] if variants else None
+
     try:
         time.sleep(pre_delay)
 

@@ -4,7 +4,6 @@ import re
 SECONDARY_THRESHOLD = 1.0
 
 SECONDARY_MATRIX = (
-    # Назва застосунку
     ("name", r"\bun-?instal\w*|\bunins\w*|\bвидал\w*|\bудал\w*|\bдеінсталя\w*|\bдеинсталл\w*", 2.0),
     ("name", r"\bsetup\b|\binstall(er|ation)?\b|\bінсталя\w*|\bвстановл\w*|\bустановк\w*|\bустановщик\w*", 1.5),
     ("name", r"\bupdat(e|er|es)\b|\bupgrade\b|\bоновл\w*|\bобновл\w*", 1.2),
@@ -18,7 +17,6 @@ SECONDARY_MATRIX = (
     ("name", r"\bwebsite\b|\bweb site\b|\bсайт\w*", 1.0),
     ("name", r"\bvisit\b", 0.7),
     ("name", r"\bservice\b|\bagent\b|\bdaemon\b", 0.6),
-    # Шлях до файлу
     ("path", r"[\\/](temp|tmp|cache|installer|setup|updates?|crashpad|redist)[\\/]", 1.0),
     ("path", r"[\\/]windows[\\/](installer|softwaredistribution|winsxs)[\\/]", 2.0),
     ("path", r"\$patchcache\$", 2.0),

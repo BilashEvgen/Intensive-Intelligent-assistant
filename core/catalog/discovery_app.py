@@ -1,14 +1,60 @@
+import os
 import platform
 import threading
-from core.models import Discovered_app
+
+from core.models import App_usage, Discovered_app
 from core.catalog.system_apps import list_installed_apps
+
+
+def is_store_app_path(path: str) -> bool:
+    """Перевіряє, чи є шлях ідентифікатором застосунку Windows Store."""
+    low = (path or "").strip().lower()
+    if low.startswith("shell:") or low.startswith("{"):
+        return True
+    if "\\" in low or "/" in low:
+        return False
+    return "!" in low or not low.endswith((".exe", ".lnk", ".bat", ".cmd"))
+
+
+def is_missing_file_path(path: str) -> bool:
+    """True, якщо це абсолютний шлях до файлу, якого вже немає на диску."""
+    path = (path or "").strip()
+    return bool(path) and not is_store_app_path(path) and os.path.isabs(path) and not os.path.exists(path)
+
+
+def remove_missing_apps(fresh_apps: list, stdout = None) -> int:
+    """Видаляє з бази відсутні застосунки та їхню статистику запусків."""
+    fresh_pairs = {(app.get("name"), app.get("path")) for app in fresh_apps if app.get("name") and app.get("path")}
+    if not fresh_pairs:
+        return 0
+
+    store_scan_ok = any(is_store_app_path(path) for _, path in fresh_pairs)
+    removed = 0
+
+    for row in Discovered_app.objects.all():
+        if is_store_app_path(row.path):
+            gone = store_scan_ok and (row.name, row.path) not in fresh_pairs
+        else:
+            gone = is_missing_file_path(row.path)
+
+        if gone:
+            row.delete()
+            removed += 1
+            if stdout:
+                stdout.write(f"Застосунок більше не знайдено, видалено з бази: {row.name}")
+
+    for usage in App_usage.objects.all():
+        if is_missing_file_path(usage.path):
+            usage.delete()
+
+    return removed
 
 
 def scan_and_store_apps(stdout = None):
     if platform.system() != "Windows":
         if stdout:
             stdout.write("Сканування застосунків поки підтримується лише на Windows, пропускаємо")
-            return True
+        return True
     if stdout:
         stdout.write("Сканує застосунки на комп'ютері")
 
@@ -30,10 +76,13 @@ def scan_and_store_apps(stdout = None):
         if stdout:
             stdout.write(message)
 
-    summary = f"Сканування завершено: знайдено {len(apps)} застосунків, додано нових {added_count}"
+    removed_count = remove_missing_apps(apps, stdout)
+
+    summary = (f"Сканування завершено: знайдено {len(apps)} застосунків, "
+               f"додано нових {added_count}, видалено зниклих {removed_count}")
     if stdout:
         stdout.write(summary)
-    
+
 def scan_and_store_apps_async(stdout = None):
     thread = threading.Thread(target = scan_and_store_apps, args = (stdout,), daemon = True)
     thread.start()

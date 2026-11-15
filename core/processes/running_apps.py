@@ -6,7 +6,6 @@ from ctypes import wintypes
 
 import psutil
 
-# Службові процеси та термінали, які не є застосунками користувача
 IGNORED_PROCESSES = {
     "explorer", "applicationframehost", "searchhost", "searchapp", "startmenuexperiencehost",
     "shellexperiencehost", "textinputhost", "systemsettings", "lockapp", "dwm", "csrss",
@@ -56,7 +55,7 @@ def taskbar_windows() -> dict:
     user32.EnumWindows.restype = wintypes.BOOL
     windows = {}
 
-    def callback(hwnd, _lparam):
+    def callback(hwnd, lparam):
         if not user32.IsWindowVisible(hwnd) or user32.GetWindowTextLengthW(hwnd) == 0:
             return True
 
@@ -64,7 +63,6 @@ def taskbar_windows() -> dict:
         if ex_style & WS_EX_TOOLWINDOW:
             return True
 
-        # Вікна з власником (діалоги) пропускаємо, якщо вони не позначені як окремі
         if user32.GetWindow(hwnd, GW_OWNER) and not (ex_style & WS_EX_APPWINDOW):
             return True
 
@@ -118,8 +116,6 @@ def snapshot_running_apps() -> dict:
     return {exe: name for exe, name in snapshot_windows().values()}
 
 
-# Оболонка Windows запускає майже все (термінал, IDE), тому вона є "батьком" асистента.
-# Її не захищаємо: інакше вікна Провідника були б невидимі для команди "закрий"
 SHELL_ANCESTORS = {"explorer.exe"}
 
 
@@ -169,7 +165,6 @@ def snapshot_window_details() -> list:
             "exe": exe,
             "name": os.path.splitext(base)[0],
             "title": buffer.value,
-            # UWP-застосунки (Параметри, Калькулятор, Фото) показуються через цей хост
             "host": base.lower() == "applicationframehost.exe",
         })
 

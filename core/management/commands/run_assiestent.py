@@ -22,18 +22,48 @@ from core.dialog.answer_classify import matches_action
 from core.catalog.discovery_app import scan_and_store_apps_async
 from core.processes.process_watcher import start_process_watcher_async, register_assistant_launch
 from core.catalog.system_apps import normalize_app_path
+from core.files.file_index import start_index_async
+from core.files.file_command import handle_file_command
 
 
 class Command(BaseCommand):
-    def handle(self, *args, **options):
-        self.stdout.write(self.style.SUCCESS("Асистен запущений ..."))
+    help = "Запускає голосового асистента з інтерфейсом (--console - старий режим без інтерфейсу)"
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--console",
+            action="store_true",
+            help="Запустити без інтерфейсу, лише консоль і мікрофон",
+        )
+
+    def handle(self, *args, **options):
+        if not options.get("console"):
+            try:
+                from core.ui.window import run_gui
+            except ImportError as err:
+                self.stdout.write(self.style.WARNING(
+                    f"Не вдалося завантажити інтерфейс ({err}). Встановіть PyQt6: pip install PyQt6. Запускаю консольний режим"
+                ))
+            else:
+                run_gui(self)
+                return
+
+        self.run_console()
+
+    def start_services(self):
+        """Завантажує команди та запускає фонові служби (спільне для інтерфейсу і консолі)."""
         self.default_commands = load_default_commands()
         prewarm_cache(ALL_PHRASES)
-        
+
         scan_and_store_apps_async(self.stdout)
+        start_index_async(self.stdout)
         start_process_watcher_async(stdout= self.stdout)
-        
+
+    def run_console(self):
+        self.stdout.write(self.style.SUCCESS("Асистен запущений ..."))
+
+        self.start_services()
+
         recognizer = sr.Recognizer()
         configure_recognizer(recognizer)
         mic = sr.Microphone()
@@ -86,6 +116,9 @@ class Command(BaseCommand):
             self.handle_close(command_text, source, recognizer, clarified)
             return
 
+        if handle_file_command(self, command_text, source, recognizer):
+            return
+
         if not is_open:
             for resp in Voice_response.objects.all():
                 if resp.key_word and fuzzy_word_in_text(resp.key_word, command_text):
@@ -111,7 +144,6 @@ class Command(BaseCommand):
             candidate = extract_app_name(command_text, self.default_commands["open"])
 
             if not candidate:
-                # Дієслово почуто, а назви програми немає - одразу перепитуємо
                 if clarified:
                     speak_async("Я не знайшла такої команди")
                 else:

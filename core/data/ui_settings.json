@@ -1,0 +1,17 @@
+{
+  "theme": "dark",
+  "user_color": null,
+  "assistant_color": null,
+  "custom_themes": {
+    "custom-1794738316876": {
+      "bg": "#b7ce50",
+      "bg2": "#3b1a78",
+      "panel": "#485f37",
+      "text": "#ffffff",
+      "accent": "#4a6f99",
+      "user": "#2b5278",
+      "assistant": "#36183d",
+      "name": "Моя тема"
+    }
+  }
+}
