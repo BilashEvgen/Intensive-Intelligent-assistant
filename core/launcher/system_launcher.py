@@ -2,11 +2,12 @@ import os
 import platform
 
 from core.catalog.system_apps import app_match_score
+from core.platform_info import IS_MAC
 
 SYSTEM_MATCH_STRICT = 0.85
 SYSTEM_MATCH_LOOSE = 0.7
 
-SYSTEM_TARGETS = (
+SYSTEM_TARGETS_WINDOWS = (
     {"title": "Параметри", "target": "ms-settings:",
     "names": ["параметри", "параметри windows", "параметри віндовс", "налаштування", "налаштування windows",
             "налаштування віндовс", "settings", "настройки", "параметры"]},
@@ -60,8 +61,74 @@ SYSTEM_TARGETS = (
 )
 
 
+SETTINGS = "x-apple.systempreferences:"
+
+# target: "app:Назва" відкриває застосунок, "url:..." - розділ Системних налаштувань.
+# legacy - той самий розділ для macOS 12 і старіших.
+SYSTEM_TARGETS_MAC = (
+    {"title": "Системні налаштування", "target": "url:" + SETTINGS,
+    "names": ["налаштування", "системні налаштування", "налаштування системи", "налаштування mac",
+            "налаштування мак", "налаштування macos", "settings", "system settings", "system preferences",
+            "настройки", "системные настройки", "параметри", "параметри системи", "параметры"]},
+    {"title": "Оновлення macOS", "target": "url:" + SETTINGS + "com.apple.Software-Update-Settings.extension",
+    "legacy": "url:" + SETTINGS + "com.apple.preferences.softwareupdate",
+    "names": ["оновлення macos", "оновлення мак", "оновлення системи", "оновлення програмного забезпечення",
+            "software update", "обновление macos", "обновление системы"]},
+    {"title": "Параметри екрана", "target": "url:" + SETTINGS + "com.apple.Displays-Settings.extension",
+    "legacy": "url:" + SETTINGS + "com.apple.preference.displays",
+    "names": ["параметри екрана", "налаштування екрана", "налаштування дисплея", "настройки экрана", "display settings"]},
+    {"title": "Параметри мережі", "target": "url:" + SETTINGS + "com.apple.Network-Settings.extension",
+    "legacy": "url:" + SETTINGS + "com.apple.preference.network",
+    "names": ["параметри мережі", "налаштування мережі", "мережа", "wifi", "wi-fi", "вайфай", "network"]},
+    {"title": "Bluetooth", "target": "url:" + SETTINGS + "com.apple.BluetoothSettings",
+    "legacy": "url:" + SETTINGS + "com.apple.preference.bluetooth",
+    "names": ["bluetooth", "блютуз"]},
+    {"title": "Параметри звуку", "target": "url:" + SETTINGS + "com.apple.Sound-Settings.extension",
+    "legacy": "url:" + SETTINGS + "com.apple.preference.sound",
+    "names": ["параметри звуку", "налаштування звуку", "звук"]},
+    {"title": "Оформлення", "target": "url:" + SETTINGS + "com.apple.Appearance-Settings.extension",
+    "legacy": "url:" + SETTINGS + "com.apple.preference.general",
+    "names": ["персоналізація", "оформлення", "персонализация", "зовнішній вигляд", "appearance"]},
+    {"title": "Конфіденційність і безпека", "target": "url:" + SETTINGS + "com.apple.settings.PrivacySecurity.extension",
+    "legacy": "url:" + SETTINGS + "com.apple.preference.security",
+    "names": ["конфіденційність і безпека", "конфіденційність", "безпека macos", "безпека мак", "безпека",
+            "privacy", "security", "безопасность"]},
+    {"title": "Калькулятор", "target": "app:Calculator",
+    "names": ["калькулятор", "calculator"]},
+    {"title": "Фотографії", "target": "app:Photos",
+    "names": ["фотографії", "фото", "фотки", "галерея", "photos", "фотографии"]},
+    {"title": "Годинник", "target": "app:Clock",
+    "names": ["годинник", "будильник", "таймер", "clock", "часы"]},
+    {"title": "Камера", "target": "app:Photo Booth",
+    "names": ["камера", "camera", "photo booth", "фотобудка"]},
+    {"title": "Погода", "target": "app:Weather", "names": ["погода", "weather"]},
+    {"title": "Карти", "target": "app:Maps", "names": ["карти", "maps", "карты"]},
+    {"title": "App Store", "target": "app:App Store",
+    "names": ["магазин", "app store", "апп стор", "магазин застосунків"]},
+    {"title": "Текстовий редактор", "target": "app:TextEdit",
+    "names": ["блокнот", "notepad", "нотпад", "textedit", "текстовий редактор"]},
+    {"title": "Нотатки", "target": "app:Notes", "names": ["нотатки", "notes", "заметки"]},
+    {"title": "Знімок екрана", "target": "app:Screenshot",
+    "names": ["знімок екрана", "скриншот", "screenshot", "ножиці", "snipping tool", "ножницы"]},
+    {"title": "Термінал", "target": "app:Terminal",
+    "names": ["термінал", "terminal", "командний рядок", "cmd", "консоль", "командная строка"]},
+    {"title": "Монітор системи", "target": "app:Activity Monitor",
+    "names": ["диспетчер завдань", "task manager", "диспетчер задач", "монітор системи",
+            "монітор активності", "activity monitor"]},
+    {"title": "Finder", "target": "app:Finder",
+    "names": ["провідник", "explorer", "проводник", "файловий менеджер", "finder", "файндер"]},
+    {"title": "Інформація про систему", "target": "app:System Information",
+    "names": ["диспетчер пристроїв", "device manager", "диспетчер устройств", "інформація про систему",
+            "system information"]},
+    {"title": "Панель керування", "target": "url:" + SETTINGS,
+    "names": ["панель керування", "control panel", "панель управления"]},
+)
+
+SYSTEM_TARGETS = SYSTEM_TARGETS_MAC if IS_MAC else SYSTEM_TARGETS_WINDOWS
+
+
 def find_system_target(candidates: list, min_score: float = SYSTEM_MATCH_STRICT):
-    """Шукає вбудований застосунок або розділ Windows за почутою назвою."""
+    """Шукає вбудований застосунок або розділ системних налаштувань за почутою назвою."""
     best = None
     best_key = (0.0, 0)
 
@@ -82,11 +149,35 @@ def find_system_target(candidates: list, min_score: float = SYSTEM_MATCH_STRICT)
 
 
 def launch_system_target(entry: dict):
-    """Запускає вбудований застосунок або розділ Параметрів Windows."""
+    """Запускає вбудований застосунок або розділ системних налаштувань."""
+    if IS_MAC:
+        from core.launcher import mac_tools
+
+        target = entry["target"]
+        if mac_tools.mac_major() and mac_tools.mac_major() < 13 and entry.get("legacy"):
+            target = entry["legacy"]
+
+        kind, _, value = target.partition(":")
+        if kind == "app":
+            mac_tools.open_app_by_name(value)
+        else:
+            mac_tools.open_url(value)
+        return
+
     if platform.system() != "Windows":
-        raise OSError("Системні застосунки Windows доступні лише на Windows")
+        raise OSError("Системні застосунки доступні лише на Windows і macOS")
 
     os.startfile(entry["target"])
+
+
+def system_app_name(entry: dict) -> str:
+    """Назва застосунку macOS, який відповідає системній команді (для закриття)."""
+    kind, _, value = entry["target"].partition(":")
+    if kind == "app":
+        return value
+
+    from core.launcher import mac_tools
+    return "System Preferences" if 0 < mac_tools.mac_major() < 13 else "System Settings"
 
 
 SYSTEM_PROCESSES = {
@@ -99,3 +190,6 @@ SYSTEM_PROCESSES = {
     "Блокнот": ("notepad.exe",),
     "Paint": ("mspaint.exe",),
 }
+
+if IS_MAC:
+    SYSTEM_PROCESSES = {entry["title"]: (system_app_name(entry),) for entry in SYSTEM_TARGETS_MAC}

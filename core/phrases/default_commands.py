@@ -6,4 +6,10 @@ DEFAULT_COMMANDS_PATH = os.path.join(
     "default_commands.json",
 )
 def load_default_commands():
-    return load_phrases()
+    commands = load_phrases()
+    if not commands.get("open"):
+        # порожня база (свіжий клон без db.sqlite3): підтягуємо стандартні фрази
+        from core.phrases.seed import load_defaults
+        load_defaults()
+        commands = load_phrases()
+    return commands

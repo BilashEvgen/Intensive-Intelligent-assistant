@@ -1,0 +1,278 @@
+{
+  "command_phrases": [
+    {
+      "category": "add_command",
+      "phrase": "додати команду"
+    },
+    {
+      "category": "add_command",
+      "phrase": "додай команду"
+    },
+    {
+      "category": "add_command",
+      "phrase": "додавай команду"
+    },
+    {
+      "category": "add_command",
+      "phrase": "нова команда"
+    },
+    {
+      "category": "add_command",
+      "phrase": "створити команду"
+    },
+    {
+      "category": "cancel",
+      "phrase": "стоп"
+    },
+    {
+      "category": "cancel",
+      "phrase": "зупинись"
+    },
+    {
+      "category": "cancel",
+      "phrase": "зупини"
+    },
+    {
+      "category": "cancel",
+      "phrase": "скасувати"
+    },
+    {
+      "category": "cancel",
+      "phrase": "відміна"
+    },
+    {
+      "category": "cancel",
+      "phrase": "досить"
+    },
+    {
+      "category": "cancel",
+      "phrase": "хватить"
+    },
+    {
+      "category": "cancel",
+      "phrase": "не треба"
+    },
+    {
+      "category": "cancel",
+      "phrase": "перестань"
+    },
+    {
+      "category": "cancel",
+      "phrase": "закрий ротяку"
+    },
+    {
+      "category": "close",
+      "phrase": "закрий"
+    },
+    {
+      "category": "close",
+      "phrase": "закрити"
+    },
+    {
+      "category": "close",
+      "phrase": "закрой"
+    },
+    {
+      "category": "close",
+      "phrase": "закривай"
+    },
+    {
+      "category": "close",
+      "phrase": "вимкни"
+    },
+    {
+      "category": "close",
+      "phrase": "вимкнути"
+    },
+    {
+      "category": "close",
+      "phrase": "вимикай"
+    },
+    {
+      "category": "confirm",
+      "phrase": "так"
+    },
+    {
+      "category": "confirm",
+      "phrase": "вірно"
+    },
+    {
+      "category": "confirm",
+      "phrase": "підтвердити"
+    },
+    {
+      "category": "confirm",
+      "phrase": "підтверджую"
+    },
+    {
+      "category": "confirm",
+      "phrase": "підходить"
+    },
+    {
+      "category": "confirm",
+      "phrase": "все вірно"
+    },
+    {
+      "category": "confirm",
+      "phrase": "усе вірно"
+    },
+    {
+      "category": "confirm",
+      "phrase": "все правильно"
+    },
+    {
+      "category": "confirm",
+      "phrase": "згоден"
+    },
+    {
+      "category": "confirm",
+      "phrase": "так вірно"
+    },
+    {
+      "category": "confirm",
+      "phrase": "давай"
+    },
+    {
+      "category": "confirm",
+      "phrase": "відкри"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "видалити команду"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "видали команду"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "прибрати команду"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "прибери команду"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "забудь команду"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "забути команду"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "видалити застосунок"
+    },
+    {
+      "category": "delete_command",
+      "phrase": "видали застосунок"
+    },
+    {
+      "category": "deny",
+      "phrase": "неправильно"
+    },
+    {
+      "category": "deny",
+      "phrase": "помилка"
+    },
+    {
+      "category": "deny",
+      "phrase": "не так"
+    },
+    {
+      "category": "deny",
+      "phrase": "не те"
+    },
+    {
+      "category": "deny",
+      "phrase": "нізащо"
+    },
+    {
+      "category": "deny",
+      "phrase": "помилився"
+    },
+    {
+      "category": "keep",
+      "phrase": "залиш"
+    },
+    {
+      "category": "keep",
+      "phrase": "залиши"
+    },
+    {
+      "category": "keep",
+      "phrase": "залишити"
+    },
+    {
+      "category": "keep",
+      "phrase": "залиш як є"
+    },
+    {
+      "category": "keep",
+      "phrase": "залиш моє слово"
+    },
+    {
+      "category": "keep",
+      "phrase": "лиши"
+    },
+    {
+      "category": "keep",
+      "phrase": "лишити"
+    },
+    {
+      "category": "keep",
+      "phrase": "залиш це слово"
+    },
+    {
+      "category": "open",
+      "phrase": "відкрий"
+    },
+    {
+      "category": "open",
+      "phrase": "відкрити"
+    },
+    {
+      "category": "open",
+      "phrase": "відкрой"
+    },
+    {
+      "category": "open",
+      "phrase": "відкривай"
+    },
+    {
+      "category": "open",
+      "phrase": "запусти"
+    },
+    {
+      "category": "open",
+      "phrase": "запустити"
+    },
+    {
+      "category": "open",
+      "phrase": "запускай"
+    }
+  ],
+  "voice_responses": [
+    {
+      "key_word": "Привіт",
+      "response": "Привіт"
+    },
+    {
+      "key_word": "Голос",
+      "response": "Вечір в хату, я вмію розмовляти"
+    },
+    {
+      "key_word": "дякую",
+      "response": "будь-ласка звертайтеся в будь-який час"
+    },
+    {
+      "key_word": "до побачення",
+      "response": "ви вже завершили роботу? Може хочете ще щось виконати?"
+    },
+    {
+      "key_word": "чим зайнятися",
+      "response": "Відпочивай!"
+    }
+  ]
+}

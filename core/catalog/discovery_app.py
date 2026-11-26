@@ -1,8 +1,8 @@
 import os
-import platform
 import threading
 
-from core.models import App_usage, Discovered_app
+from core.models import App_command, App_usage, Discovered_app
+from core.platform_info import IS_MAC, IS_WINDOWS
 from core.catalog.system_apps import list_installed_apps
 
 
@@ -50,11 +50,37 @@ def remove_missing_apps(fresh_apps: list, stdout = None) -> int:
     return removed
 
 
+def foreign_paths(queryset):
+    """Записи зі шляхами іншої ОС: на Windows це шляхи macOS (/...), на macOS - усе, що не починається з /."""
+    if IS_WINDOWS:
+        return queryset.filter(path__startswith = "/")
+    return queryset.exclude(path__startswith = "/")
+
+
+def purge_foreign_apps(stdout = None) -> int:
+    """Прибирає шляхи з іншої ОС, якщо базу (db.sqlite3) перенесли між Windows і macOS.
+
+    Результати сканування видаляються (вони створюються заново), а голосові команди зберігаються:
+    у них лише очищається шлях, і програма знаходиться заново за назвою.
+    Статистика запусків не чіпається: застосунки з чужих шляхів просто не пропонуються.
+    """
+    removed = foreign_paths(Discovered_app.objects.all()).delete()[0]
+    commands = App_command.objects.exclude(path__isnull = True).exclude(path = "")
+    reset = foreign_paths(commands).update(path = None)
+
+    if stdout and (removed or reset):
+        stdout.write(f"Прибрано шляхи з іншої системи: записів {removed}, команд зі скинутим шляхом {reset}")
+
+    return removed + reset
+
+
 def scan_and_store_apps(stdout = None):
-    if platform.system() != "Windows":
+    if not (IS_WINDOWS or IS_MAC):
         if stdout:
-            stdout.write("Сканування застосунків поки підтримується лише на Windows, пропускаємо")
+            stdout.write("Сканування застосунків підтримується на Windows і macOS, пропускаємо")
         return True
+
+    purge_foreign_apps(stdout)
     if stdout:
         stdout.write("Сканує застосунки на комп'ютері")
 

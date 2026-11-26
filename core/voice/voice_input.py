@@ -15,7 +15,7 @@ def set_answer_provider(provider):
 
 
 def configure_recognizer(recognizer):
-    """Налаштовує розпізнавач так, щоб він приймав і дуже короткі фрази ("так", "ні", "хром")."""
+    """Налаштовує розпізнавач для коротких фраз."""
     recognizer.dynamic_energy_threshold = False
     recognizer.energy_threshold = ENERGY_THRESHOLD
     recognizer.pause_threshold = PAUSE_THRESHOLD
@@ -37,6 +37,21 @@ def recognize_variants(recognizer, audio, language: str = LANGUAGE) -> list:
     return variants
 
 
+def recognize_english(recognizer, audio) -> list:
+    """Розпізнає той самий аудіозапис англійською."""
+    try:
+        result = recognizer.recognize_google(audio, language="en-US", show_all=True)
+    except Exception:
+        return []
+    alternatives = result.get("alternative", []) if isinstance(result, dict) else []
+    variants = []
+    for alternative in alternatives:
+        text = (alternative.get("transcript") or "").lower().strip()
+        if text and text not in variants:
+            variants.append(text)
+    return variants
+
+
 def get_voice_variants(
     source,
     recognizer,
@@ -44,7 +59,7 @@ def get_voice_variants(
     pre_delay: float = 0.15,
     stdout=None,
 ) -> list:
-    """Слухає один запит і повертає всі варіанти розпізнавання (порожній список - нічого не почула)."""
+    """Записує фразу та повертає варіанти її розпізнавання."""
     if answer_provider is not None:
         return answer_provider.get_variants()
 

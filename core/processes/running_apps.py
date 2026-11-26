@@ -2,9 +2,13 @@ import ctypes
 import os
 import platform
 import sys
-from ctypes import wintypes
 
 import psutil
+
+from core.platform_info import IS_MAC
+
+if platform.system() == "Windows":
+    from ctypes import wintypes
 
 IGNORED_PROCESSES = {
     "explorer", "applicationframehost", "searchhost", "searchapp", "startmenuexperiencehost",
@@ -23,7 +27,7 @@ WM_CLOSE = 0x0010
 
 
 def load_winapi():
-    """Налаштовує функції WinAPI з коректними типами (важливо для 64-бітних дескрипторів)."""
+    """Налаштовує та повертає функції WinAPI."""
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     dwmapi = ctypes.WinDLL("dwmapi")
 
@@ -48,7 +52,7 @@ def load_winapi():
 
 
 def taskbar_windows() -> dict:
-    """Повертає {hwnd: pid} для вікон, які показуються на панелі завдань (правило Alt+Tab)."""
+    """Повертає ідентифікатори вікон панелі завдань та їхніх процесів."""
     user32, dwmapi = load_winapi()
     enum_proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     user32.EnumWindows.argtypes = [enum_proc, wintypes.LPARAM]
@@ -81,7 +85,14 @@ def taskbar_windows() -> dict:
 
 
 def snapshot_windows() -> dict:
-    """Повертає {hwnd: (шлях до exe, назва)} для всіх вікон застосунків користувача."""
+    """Повертає {hwnd: (шлях до exe, назва)} для всіх вікон застосунків користувача.
+
+    На macOS ключ - pid, а шлях - це .app запущеного застосунку.
+    """
+    if IS_MAC:
+        from core.processes import mac_apps
+        return mac_apps.snapshot()
+
     if platform.system() != "Windows":
         return {}
 
@@ -120,7 +131,7 @@ SHELL_ANCESTORS = {"explorer.exe"}
 
 
 def protected_pids() -> set:
-    """PID самого асистента та його батьківських процесів (термінал), які не можна закривати."""
+    """Повертає PID процесів асистента, які не можна закривати."""
     pids = {os.getpid()}
     try:
         for parent in psutil.Process().parents():

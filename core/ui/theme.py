@@ -1,4 +1,3 @@
-"""Теми інтерфейсу та збереження налаштувань (core/data/ui_settings.json)."""
 import json
 import os
 import time
@@ -19,7 +18,7 @@ THEMES = {
         "accent": "#4a6f99",
         "icon": "#c9ccd3",
         "hover": "#2c2f36",
-        "user": "#2b5278",       
+        "user": "#2b5278",
         "assistant": "#33363d",
     },
     "light": {
@@ -102,7 +101,7 @@ class UiSettings:
         self.theme = DEFAULT_THEME
         self.user_color = None
         self.assistant_color = None
-        self.custom_themes = {}   
+        self.custom_themes = {}
         self.load()
 
     def load(self):
@@ -115,7 +114,7 @@ class UiSettings:
         if isinstance(customs, dict):
             for key, spec in customs.items():
                 try:
-                    palette_from_spec(spec)   
+                    palette_from_spec(spec)
                 except Exception:
                     continue
                 self.custom_themes[key] = spec
@@ -222,4 +221,45 @@ QScrollBar:vertical {{ background: transparent; width: 8px; margin: 0; }}
 QScrollBar::handle:vertical {{ background: {pal['border']}; border-radius: 4px; min-height: 30px; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
+QScrollBar:horizontal {{ background: transparent; height: 8px; margin: 0; }}
+QScrollBar::handle:horizontal {{ background: {pal['border']}; border-radius: 4px; min-width: 30px; }}
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; }}
+QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{ background: transparent; }}
+QPushButton#playBtn, QPushButton#stopBtn {{
+    background: transparent; border: 1px solid {pal['border']}; border-radius: 10px;
+    min-width: 40px; max-width: 40px; min-height: 40px; max-height: 40px;
+}}
+QPushButton#playBtn:hover {{ background: {pal['hover']}; border: 1px solid {pal['accent']}; }}
+QPushButton#playBtn:disabled {{ border: 1px solid {pal['border']}; }}
+QPushButton#stopBtn {{ border: 2px solid #d9534f; }}
+QPushButton#stopBtn:hover {{ background: rgba(217, 83, 79, 0.25); }}
+QPushButton#stopBtn:disabled {{ border: 2px solid {pal['border']}; }}
+QLabel#timerLabel {{ color: {pal['text']}; background: transparent; font-size: 13px; font-weight: bold; }}
+QPushButton#letterBtn {{
+    background: transparent; border: 1px solid {pal['border']}; border-radius: 6px;
+    min-width: 26px; padding: 3px 5px; font-size: 12px;
+}}
+QPushButton#letterBtn:hover {{ background: {pal['hover']}; }}
+QPushButton#letterBtn:checked {{ background: {pal['accent']}; border: 1px solid {pal['accent']}; color: #ffffff; }}
+QPushButton#accentBtn {{
+    background: {pal['accent']}; color: #ffffff; border: none; border-radius: 8px; padding: 7px 14px; font-weight: bold;
+}}
+QPushButton#accentBtn:disabled {{ background: {pal['border']}; color: {pal['muted']}; }}
+QPushButton:disabled {{ color: {pal['muted']}; }}
+QListWidget, QTableWidget {{
+    background: {pal['panel']}; border: 1px solid {pal['border']}; border-radius: 10px; outline: none;
+    gridline-color: {pal['border']}; selection-background-color: {pal['accent']}; selection-color: #ffffff;
+}}
+QListWidget::item {{ padding: 7px 10px; border-radius: 6px; }}
+QHeaderView::section {{
+    background: {pal['hover']}; color: {pal['text']}; border: none; border-bottom: 1px solid {pal['border']}; padding: 6px 8px;
+}}
+QTableCornerButton::section {{ background: {pal['hover']}; border: none; }}
+QComboBox {{
+    background: {pal['input']}; border: 1px solid {pal['border']}; border-radius: 10px; padding: 7px 12px; color: {pal['text']};
+}}
+QComboBox QAbstractItemView {{ background: {pal['panel']}; color: {pal['text']}; selection-background-color: {pal['accent']}; }}
+QCheckBox {{ background: transparent; spacing: 8px; }}
+QMenu {{ background: {pal['panel']}; color: {pal['text']}; border: 1px solid {pal['border']}; }}
+QMenu::item:selected {{ background: {pal['accent']}; color: #ffffff; }}
 """

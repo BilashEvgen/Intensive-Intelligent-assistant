@@ -5,10 +5,11 @@ import string
 import time
 
 from core.files import file_db
+from core.platform_info import IS_MAC
 
-MAX_DEPTH = 40                   
+MAX_DEPTH = 40
 FULL_RESCAN_DAYS = 7
-COMMIT_EVERY = 400               
+COMMIT_EVERY = 400
 
 INCLUDE_SYSTEM_DIRS = True
 
@@ -31,9 +32,46 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+# Папки macOS, які не скануються: дублі томів, службові та автомонтовані каталоги.
+MAC_SKIP_PATHS = {
+    "/System/Volumes", "/Volumes", "/dev", "/cores", "/net", "/home", "/private/var/vm", "/.vol",
+    "/.Spotlight-V100", "/.fseventsd", "/.DocumentRevisions-V100", "/.Trashes",
+    "/.PKInstallSandboxManager-SystemSoftware",
+}
+
+
+def mac_volumes() -> list:
+    """Підключені диски з /Volumes (без символьних посилань і без системного тому, який уже в «/»)."""
+    skip_devices = set()
+    for path in ("/", os.path.expanduser("~")):
+        try:
+            skip_devices.add(os.stat(path).st_dev)
+        except OSError:
+            pass
+
+    volumes = []
+    try:
+        names = sorted(os.listdir("/Volumes"))
+    except OSError:
+        return volumes
+
+    for name in names:
+        path = os.path.join("/Volumes", name)
+        try:
+            if os.path.islink(path) or not os.path.isdir(path) or os.stat(path).st_dev in skip_devices:
+                continue
+        except OSError:
+            continue
+        volumes.append(path)
+
+    return volumes
+
+
 def get_roots() -> list:
     if platform.system() == "Windows":
         return [f"{letter}:\\" for letter in string.ascii_uppercase if os.path.exists(f"{letter}:\\")]
+    if IS_MAC:
+        return ["/"] + mac_volumes()
     return [os.path.expanduser("~")]
 
 
@@ -42,6 +80,10 @@ def priority_dirs() -> list:
     home = os.path.expanduser("~")
     names = ["Desktop", "Documents", "Downloads", "Pictures", "Videos", "Music", "OneDrive"]
     result = [os.path.join(home, n) for n in names if os.path.isdir(os.path.join(home, n))]
+    if IS_MAC:
+        for extra in ("/Applications", os.path.join(home, "Library", "Mobile Documents", "com~apple~CloudDocs")):
+            if os.path.isdir(extra):
+                result.append(extra)
     return result + [home]
 
 
@@ -71,6 +113,8 @@ def list_dir(folder: str):
                 try:
                     name = entry.name
                     if entry.is_dir(follow_symlinks=False):
+                        if IS_MAC and entry.path in MAC_SKIP_PATHS:
+                            continue
                         if not should_skip_dir(name):
                             children[entry.path] = (name, True)
                     elif entry.is_file(follow_symlinks=False):
@@ -90,7 +134,7 @@ def make_row(path: str, name: str, is_dir: bool, parent: str):
 
 
 def remove_vanished_roots(conn, roots: list) -> int:
-    """Диск, якого вже немає у системі (відключена флешка), видаляється з бази повністю."""
+    """Видаляє з індексу відсутні кореневі диски."""
     removed = 0
     try:
         old_roots = json.loads(file_db.get_meta(conn, "roots", "[]"))
@@ -105,12 +149,38 @@ def remove_vanished_roots(conn, roots: list) -> int:
     return removed
 
 
+def reset_if_other_platform(conn) -> bool:
+    """Якщо індекс створено в іншій ОС (наприклад, на Windows), очищає його: шляхи там не підходять."""
+    current = platform.system()
+    saved = file_db.get_meta(conn, "platform")
+
+    if saved is None:
+        try:
+            old_roots = json.loads(file_db.get_meta(conn, "roots", "[]"))
+        except ValueError:
+            old_roots = []
+        foreign = bool(old_roots) and not all(os.path.isabs(root) for root in old_roots)
+        # для Windows-індексу корені виглядають як C:\\ - на macOS/Linux це не абсолютні шляхи
+        if current == "Windows":
+            foreign = False
+    else:
+        foreign = saved != current
+
+    if foreign:
+        file_db.clear_all(conn)
+
+    file_db.set_meta(conn, "platform", current)
+    conn.commit()
+    return foreign
+
+
 def scan(deadline: float = None, force_full: bool = False) -> dict:
-    """Оновлює базу. Повертає {'added': n, 'removed': n, 'dirs_listed': n, 'finished': bool}."""
+    """Оновлює індекс і повертає статистику сканування."""
     conn = file_db.connect()
     stats = {"added": 0, "removed": 0, "dirs_listed": 0, "finished": True}
 
     try:
+        reset_if_other_platform(conn)
         last_full = float(file_db.get_meta(conn, "last_full_scan", 0) or 0)
         full = force_full or (time.time() - last_full) > FULL_RESCAN_DAYS * 86400
 
@@ -146,7 +216,7 @@ def scan(deadline: float = None, force_full: bool = False) -> dict:
 
             children = list_dir(folder)
             if children is None:
-                continue  
+                continue
 
             stats["dirs_listed"] += 1
             old = {p: d for p, d in conn.execute("SELECT path, is_dir FROM entries WHERE parent=?", (folder,))}

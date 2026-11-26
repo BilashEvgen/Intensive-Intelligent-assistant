@@ -1,4 +1,3 @@
-"""Відкриття файлів і папок у системі."""
 import os
 import platform
 import subprocess

@@ -3,8 +3,8 @@ SpeechRecognition
 PyAudio
 edge-tts
 pygame
-asyncio
 requests
 SQLAlchemy
 psutil
 PyQt6
+audioop-lts; python_version >= "3.13"

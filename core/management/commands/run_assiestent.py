@@ -15,6 +15,8 @@ from core.dialog.app_confirm import confirm_app_from_catalog
 from core.voice.voice_input import configure_recognizer, recognize_variants, get_voice_variants
 from core.dialog.clarify import ask_app_name, ALL_PHRASES
 from core.processes.app_closer import close_by_voice
+from core.platform_info import IS_MAC, IS_WINDOWS
+from core.launcher import mac_tools
 from core.launcher.system_launcher import (
     find_system_target, launch_system_target, SYSTEM_MATCH_STRICT, SYSTEM_MATCH_LOOSE,
 )
@@ -24,6 +26,7 @@ from core.processes.process_watcher import start_process_watcher_async, register
 from core.catalog.system_apps import normalize_app_path
 from core.files.file_index import start_index_async
 from core.files.file_command import handle_file_command
+from core import control
 
 
 class Command(BaseCommand):
@@ -67,10 +70,10 @@ class Command(BaseCommand):
         recognizer = sr.Recognizer()
         configure_recognizer(recognizer)
         mic = sr.Microphone()
-        
+
         with mic as source:
             self.stdout.write(self.style.SUCCESS("Слухаю ..."))
-            
+
             while True:
                 try:
                     audio = recognizer.listen(source, timeout = None, phrase_time_limit = 5)
@@ -84,15 +87,16 @@ class Command(BaseCommand):
                     self.text_variants = [{"transcript": text} for text in variants]
                     self.stdout.write(f"Ви сказали: {command_text}")
                     self.process_command(command_text, source, recognizer)
-                    
+
                 except sr.UnknownValueError:
                     continue
-                
+
                 except Exception as err:
                     self.stdout.write(self.style.WARNING(f"Помилка: {err}"))
                     continue
-                
+
     def process_command(self, command_text: str, source, recognizer, clarified: bool = False):
+        control.raise_if_cancelled()
         command_text = command_text.lower().strip()
 
         is_add_command = matches_action(command_text, self.default_commands["add_command"])
@@ -197,7 +201,7 @@ class Command(BaseCommand):
         self.process_command(self.text_variants[0]["transcript"], source, recognizer, clarified=True)
 
     def handle_close(self, command_text: str, source=None, recognizer=None, clarified: bool = False):
-        """Закриває запущену програму за назвою (команди, системні програми, будь-яке відкрите вікно)."""
+        """Закриває програму за розпізнаною назвою."""
         candidates = self.open_candidates(command_text, "close")
 
         if not candidates:
@@ -238,7 +242,7 @@ class Command(BaseCommand):
         return candidates
 
     def open_system_target(self, entry: dict):
-        """Відкриває вбудований застосунок або розділ Параметрів Windows."""
+        """Відкриває вбудований застосунок або розділ системних налаштувань."""
         speak_async(f"Відкриваю {entry['title']}")
         try:
             launch_system_target(entry)
@@ -311,30 +315,32 @@ class Command(BaseCommand):
                     best_app = app
 
         return best_app
-            
+
     def launch_app(self, path, name = None):
         path = normalize_app_path(path)
         try:
-            if platform.system() == "Windows":
+            if IS_WINDOWS:
                 os.startfile(path)
+            elif IS_MAC:
+                mac_tools.open_path(path)
             else:
-                subprocess.run(["open", "-a", path], check=True)
+                subprocess.run(["xdg-open", path], check=True)
         except Exception as err:
             self.stdout.write(self.style.ERROR(f"Помилка запуску {err}"))
             return
-        
+
         try:
             register_assistant_launch(name or os.path.splitext(os.path.basename(path))[0], path)
         except Exception as error:
             self.stdout.write(self.style.WARNING(f"Не вдалося записати запуск {error}"))
-            
+
     def close_app(self, app_command):
         if app_command.path and not app_command.path.lower().endswith(".lnk"):
             process_name = os.path.basename(app_command.path)
         else:
             process_name = app_command.app_name
         try:
-            if platform.system() == "Windows":
+            if IS_WINDOWS:
                 if not process_name.lower().endswith(".exe"):
                     process_name += ".exe"
                 result = subprocess.run(["taskkill", "/IM", process_name, "/F"], capture_output=True)
@@ -342,7 +348,9 @@ class Command(BaseCommand):
 
                 if process_name.lower().endswith(".app"):
                     process_name = process_name[:-4]
-                result = subprocess.run(["pkill", "-f", process_name], capture_output=True)
+                if IS_MAC and mac_tools.quit_app(app_command.path or process_name):
+                    return
+                result = subprocess.run(["pkill", "-x", process_name], capture_output=True)
 
             if result.returncode != 0:
                 self.stdout.write(self.style.WARNING(f"Не вдалося знайти запущенний процес {process_name}"))

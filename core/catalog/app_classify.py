@@ -20,7 +20,7 @@ SECONDARY_MATRIX = (
     ("path", r"[\\/](temp|tmp|cache|installer|setup|updates?|crashpad|redist)[\\/]", 1.0),
     ("path", r"[\\/]windows[\\/](installer|softwaredistribution|winsxs)[\\/]", 2.0),
     ("path", r"\$patchcache\$", 2.0),
-    ("path", r"\.(msi|msp|bat|cmd|ps1|reg)$", 1.5),
+    ("path", r"\.(msi|msp|bat|cmd|ps1|reg|pkg|dmg)$", 1.5),
 )
 
 

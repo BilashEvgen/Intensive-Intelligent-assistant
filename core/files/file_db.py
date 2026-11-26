@@ -29,21 +29,22 @@ CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT
 );
+
 """
 
 ENTRY_COLUMNS = "name, norm, stem_norm, path, is_dir, depth"
 
 
-def connect() -> sqlite3.Connection:
+def connect(timeout: float = 60) -> sqlite3.Connection:
     """Нове підключення (кожен потік працює зі своїм)."""
     global initialized
     with init_lock:
         first = not initialized
         initialized = True
 
-    conn = sqlite3.connect(DB_PATH, timeout=60)
+    conn = sqlite3.connect(DB_PATH, timeout=timeout)
     if first:
-        conn.execute("PRAGMA journal_mode=WAL")  
+        conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
         conn.commit()
     conn.execute("PRAGMA synchronous=NORMAL")
@@ -77,21 +78,38 @@ def delete_subtree(conn, path: str):
         conn.execute(f"DELETE FROM {table} WHERE path = ? OR substr(path, 1, ?) = ?", (path, len(prefix), prefix))
 
 
+def clear_all(conn):
+    """Повністю очищає індекс (entries, dirs) і службові мітки сканування."""
+    conn.execute("DELETE FROM entries")
+    conn.execute("DELETE FROM dirs")
+    conn.execute("DELETE FROM meta WHERE key IN ('roots', 'last_full_scan')")
+    conn.commit()
+
+
 def delete_path(path: str):
-    """Видаляє один запис (файл або папку з вмістом), наприклад коли він зник із диска."""
-    conn = connect()
+    """Видаляє запис і його піддерево з індексу."""
+    try:
+        conn = connect(timeout=0.3)
+    except sqlite3.Error:
+        return
     try:
         delete_subtree(conn, path)
         conn.commit()
+    except sqlite3.OperationalError:
+        pass
     finally:
         conn.close()
 
 
-
 def query_entries(sql_where: str, params: tuple, limit: int = 5000) -> list:
-    conn = connect()
+    from core import control
+    conn = connect(timeout=5)
+    conn.set_progress_handler(lambda: 1 if control.is_cancelled() else 0, 20000)
     try:
         cur = conn.execute(f"SELECT {ENTRY_COLUMNS} FROM entries WHERE {sql_where} LIMIT ?", (*params, limit))
         return cur.fetchall()
+    except sqlite3.OperationalError:
+        control.raise_if_cancelled()
+        raise
     finally:
         conn.close()

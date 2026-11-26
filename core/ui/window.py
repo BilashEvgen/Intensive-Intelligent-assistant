@@ -1,9 +1,9 @@
-"""Вікно асистента (PyQt6): чат у стилі Telegram, поле вводу команд і вкладка налаштувань."""
+import html
 import math
 import re
 import sys
 
-from PyQt6.QtCore import QObject, QPointF, QSize, Qt, QTimer, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
 from PyQt6.QtWidgets import (
     QApplication, QButtonGroup, QCheckBox, QColorDialog, QDialog, QDialogButtonBox, QFrame,
@@ -11,8 +11,9 @@ from PyQt6.QtWidgets import (
     QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from core.ui.controls import ControlPanel
 from core.ui.runner import AssistantRunner
-from core.ui.theme import SPEC_KEYS, UiSettings, build_style, palette_from_spec, text_color_for
+from core.ui.theme import SPEC_KEYS, UiSettings, build_style, mix, palette_from_spec, text_color_for
 from core.voice import voice_engine
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -38,7 +39,22 @@ def make_icon(kind: str, color: str, size: int = 24) -> QIcon:
     p.setPen(pen)
     p.setBrush(Qt.BrushStyle.NoBrush)
 
-    if kind == "home":
+    if kind in ("mic", "mic_off"):
+        p.drawRoundedRect(QRectF(9, 3, 6, 11), 3, 3)
+        p.drawArc(QRectF(5.5, 7, 13, 11), 180 * 16, 180 * 16)
+        p.drawLine(QPointF(12, 18), QPointF(12, 21))
+        p.drawLine(QPointF(8.5, 21), QPointF(15.5, 21))
+        if kind == "mic_off":
+            p.drawLine(QPointF(4, 3.5), QPointF(20, 20.5))
+    elif kind == "stop":
+        p.setBrush(QColor(color))
+        p.drawRoundedRect(QRectF(5.5, 5.5, 13, 13), 2.5, 2.5)
+    elif kind == "table":
+        p.drawRoundedRect(QRectF(3.5, 5, 17, 14), 2.5, 2.5)
+        p.drawLine(QPointF(3.5, 10), QPointF(20.5, 10))
+        p.drawLine(QPointF(3.5, 14.5), QPointF(20.5, 14.5))
+        p.drawLine(QPointF(10, 10), QPointF(10, 19))
+    elif kind == "home":
         path = QPainterPath()
         path.moveTo(2.5, 11.5)
         path.lineTo(12, 3.5)
@@ -118,10 +134,10 @@ class ThemeEditor(QDialog):
         self.setWindowTitle(title)
         self.setStyleSheet(DIALOG_STYLE)
         self.setMinimumWidth(460)
-        self.spec = {k: spec.get(k) for k in SPEC_KEYS}
-        self.gradient = bool(self.spec.get("bg2"))
-        if not self.spec["bg2"]:
-            self.spec["bg2"] = "#3b1a78"   
+        self.colors = {k: spec.get(k) for k in SPEC_KEYS}
+        self.gradient = bool(self.colors.get("bg2"))
+        if not self.colors["bg2"]:
+            self.colors["bg2"] = "#3b1a78"
         self.swatches = {}
 
         layout = QVBoxLayout(self)
@@ -187,16 +203,16 @@ class ThemeEditor(QDialog):
         self.refresh()
 
     def pick(self, key: str):
-        dialog = make_color_dialog(QColor(self.spec[key]), self)
+        dialog = make_color_dialog(QColor(self.colors[key]), self)
         if dialog.exec() and dialog.selectedColor().isValid():
-            self.spec[key] = dialog.selectedColor().name()
+            self.colors[key] = dialog.selectedColor().name()
             self.refresh()
 
     def refresh(self):
         spec = self.spec()
         for key, swatch in self.swatches.items():
             swatch.setStyleSheet(
-                f"background: {self.spec[key]}; border: 1px solid #808080; border-radius: 6px;"
+                f"background: {self.colors[key]}; border: 1px solid #808080; border-radius: 6px;"
             )
         self.swatches["bg2"].setEnabled(self.gradient)
         pal = palette_from_spec(spec)
@@ -213,7 +229,7 @@ class ThemeEditor(QDialog):
             f"border-radius: 12px; padding: 7px 12px;")
 
     def spec(self) -> dict:
-        spec = dict(self.spec)
+        spec = dict(self.colors)
         spec["bg2"] = spec["bg2"] if self.gradient else None
         spec["name"] = self.name_edit.text().strip() or "Моя тема"
         return spec
@@ -265,7 +281,10 @@ class Bubble(QWidget):
     def __init__(self, text: str, from_user: bool, color: str):
         super().__init__()
         self.from_user = from_user
-        self.label = QLabel(text)
+        self.plain = text
+        self.color = color
+        self.label = QLabel()
+        self.label.setTextFormat(Qt.TextFormat.RichText)
         self.label.setWordWrap(True)
         self.label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
@@ -281,22 +300,27 @@ class Bubble(QWidget):
             row.addStretch(1)
 
     def apply_color(self, color: str):
+        self.color = color
         corner = "border-bottom-right-radius: 4px;" if self.from_user else "border-bottom-left-radius: 4px;"
         self.label.setStyleSheet(
             f"background: {color}; color: {text_color_for(color)}; "
             f"border-radius: 14px; {corner} padding: 8px 12px;"
         )
+        self.render_text()
+
+    def render_text(self):
+        self.label.setText(html.escape(self.plain).replace("\n", "<br>"))
 
     def limit_width(self, viewport_width: int):
         """Ширина бульбашки = ширина тексту, але не більше 70% чату."""
         self.ensurePolished()
-        self.label.ensurePolished()   
+        self.label.ensurePolished()
         pad = 24 + 2
         max_w = max(200, int(viewport_width * 0.7))
         rect = self.label.fontMetrics().boundingRect(
-            0, 0, max_w - pad, 100000, Qt.TextFlag.TextWordWrap, self.label.text()
+            0, 0, max_w - pad, 100000, Qt.TextFlag.TextWordWrap, self.plain
         )
-        self.label.setFixedWidth(min(max_w, rect.width() + pad + 4))
+        self.label.setFixedWidth(min(max_w, rect.width() + pad + 14))
 
 
 class ChatView(QScrollArea):
@@ -556,8 +580,8 @@ class MainWindow(QMainWindow):
         self.runner = runner
         self.settings = settings or UiSettings()
         self.setWindowTitle("Голосовий асистент")
-        self.resize(1000, 640)
-        self.setMinimumSize(640, 400)
+        self.resize(1040, 660)
+        self.setMinimumSize(700, 420)
 
         root = QWidget()
         root.setObjectName("root")
@@ -582,12 +606,13 @@ class MainWindow(QMainWindow):
         for btn in (self.home_btn, self.settings_btn):
             btn.setCheckable(True)
             btn.setIconSize(QSize(22, 22))
-            side.addWidget(btn)
+        side.addWidget(self.home_btn)
         side.addStretch(1)
+        side.addWidget(self.settings_btn)
         nav = QButtonGroup(self)
         nav.setExclusive(True)
-        nav.addButton(self.home_btn)
-        nav.addButton(self.settings_btn)
+        for btn in (self.home_btn, self.settings_btn):
+            nav.addButton(btn)
         self.home_btn.setChecked(True)
 
         self.chat = ChatView(self.settings)
@@ -613,15 +638,16 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(chat_page)
         self.stack.addWidget(self.settings_page)
 
-        right = QFrame()
-        right.setObjectName("rightPanel")
-        right.setFixedWidth(64)
+        self.controls = ControlPanel(is_running=lambda: self.runner.busy, started_at=lambda: self.runner.started_at)
+        self.controls.setFixedWidth(84)
+        self.controls.mic_clicked.connect(self.on_mic)
+        self.controls.stop_clicked.connect(self.on_stop)
 
         outer.addWidget(sidebar)
         outer.addWidget(separator("vline", vertical=True))
         outer.addWidget(self.stack, 1)
         outer.addWidget(separator("vline", vertical=True))
-        outer.addWidget(right)
+        outer.addWidget(self.controls)
 
         self.input.returnPressed.connect(self.on_submit)
         self.home_btn.clicked.connect(self.show_chat)
@@ -637,6 +663,8 @@ class MainWindow(QMainWindow):
         self.setStyleSheet(build_style(pal))
         self.home_btn.setIcon(make_icon("home", pal["icon"]))
         self.settings_btn.setIcon(make_icon("settings", pal["icon"]))
+        self.controls.set_icons(make_icon("mic", pal["icon"]), make_icon("stop", "#d9534f"), pal["icon"],
+                                make_icon("mic_off", "#d9534f"))
         self.chat.restyle()
         self.settings_page.refresh()
 
@@ -662,14 +690,31 @@ class MainWindow(QMainWindow):
         if not text:
             return
         self.input.clear()
+        if self.runner.busy and is_stop_text(text):
+            self.on_stop()
+            return
         self.chat.add_message(text, from_user=True)
         self.runner.submit_text(text)
+
+    def on_mic(self):
+        """Вмикає/вимикає мікрофон. Текстове введення працює завжди."""
+        self.runner.mic_on = not self.runner.mic_on
+        self.controls.set_mic_state(self.runner.mic_on)
+
+    def on_stop(self):
+        self.runner.stop()
+
+
+def is_stop_text(text: str) -> bool:
+    from core.voice.text_post import is_stop_phrase
+    return is_stop_phrase(text)
 
 
 def run_gui(cmd):
     """Запускає інтерфейс і асистента (голос + текст). Викликається з Command.handle."""
     app = QApplication(sys.argv[:1])
-    app.setFont(QFont("Segoe UI", 10))
+    if sys.platform == "win32":
+        app.setFont(QFont("Segoe UI", 10))
 
     bridge = Bridge()
     cmd.stdout = ChatStdout(bridge.assistant_message.emit, console=cmd.stdout)

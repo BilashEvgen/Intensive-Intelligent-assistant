@@ -63,6 +63,11 @@ def find_best_keyword_match(variants: list, text: str, threshold: float = DEFAUL
     return False
 
 
+POLITE_WORDS = {"будь", "ласка", "будь-ласка", "будьласка", "пожалуйста", "прошу", "мені", "ну", "давай",
+                "швидко", "швидше", "скоріше", "ану", "анук", "анука", "ану-ка", "слухай", "слухайте", "ей", "агов",
+                "алло", "асистент", "асистенте", "ассистент", "пліз", "please", "програму", "програма", "застосунок", "додаток", "вікно", "оцю", "цю", "мою", "його", "її"}
+
+
 def extract_app_name(command_text: str, keyword_variants: list, threshold: float = DEFAULT_THRESHOLD) -> str:
     """Видаляє ключові слова команди та повертає назву застосунку."""
     keyword_words = set()
@@ -71,12 +76,21 @@ def extract_app_name(command_text: str, keyword_variants: list, threshold: float
             keyword_words.add(word)
 
     remaining = []
+    first_keyword = None
     for word in command_text.split():
-        w = word.lower()
+        w = word.lower().strip(",.!?")
+        if w in POLITE_WORDS:
+            continue
         is_keyword = w in keyword_words or any(
             similarity(w, kw) >= threshold for kw in keyword_words
         )
-        if not is_keyword:
+        if is_keyword:
+            if first_keyword is None:
+                first_keyword = len(remaining)
+        else:
             remaining.append(word)
+
+    if first_keyword and len(remaining) > first_keyword:
+        remaining = remaining[first_keyword:]
 
     return " ".join(remaining).strip()

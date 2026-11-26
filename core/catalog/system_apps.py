@@ -116,33 +116,57 @@ def scan_start_apps_windows() -> dict:
     return apps
 
 
-def scan_apps_mac_linux() -> dict:
-    """Шукає застосунки у стандартних каталогах macOS і Linux."""
+MAC_APP_DIRS = (
+    "/Applications",
+    "/Applications/Utilities",
+    "/System/Applications",
+    "/System/Applications/Utilities",
+    "~/Applications",
+)
+MAC_EXTRA_APPS = ("/System/Library/CoreServices/Finder.app",)
+MAC_SCAN_DEPTH = 2
+
+
+def scan_apps_mac() -> dict:
+    """Шукає .app у стандартних каталогах macOS (з підпапками, без заходу всередину .app)."""
     apps = {}
-    search_dirs = ["/Applications", os.path.expanduser("~/Applications"), "/usr/share/applications"]
 
-    def collect(directory):
-        if not os.path.exists(directory):
-            return
-        for entry in os.listdir(directory):
-            path = os.path.join(directory, entry)
-            if entry.lower().endswith(".app"):
-                name = entry[:-4]
-                apps.setdefault(name.lower(), {"name": name, "path": path})
-            elif entry.lower().endswith(".desktop"):
-                name = entry[:-8]
-                apps.setdefault(name.lower(), {"name": name, "path": path})
+    def add(path):
+        name = os.path.basename(path)[:-4]
+        apps.setdefault(name.lower(), {"name": name, "path": path})
 
-    for search_dir in search_dirs:
-        if not os.path.exists(search_dir):
+    for extra in MAC_EXTRA_APPS:
+        if os.path.isdir(extra):
+            add(extra)
+
+    for base in MAC_APP_DIRS:
+        base = os.path.expanduser(base)
+        if not os.path.isdir(base):
             continue
 
-        collect(search_dir)
+        base_depth = base.rstrip("/").count("/")
+        for root, dirs, _ in os.walk(base):
+            for entry in dirs:
+                if entry.lower().endswith(".app"):
+                    add(os.path.join(root, entry))
 
-        for entry in os.listdir(search_dir):
-            subdir = os.path.join(search_dir, entry)
-            if os.path.isdir(subdir) and not entry.lower().endswith((".app",)):
-                collect(subdir)
+            dirs[:] = [d for d in dirs if not d.lower().endswith(".app") and not d.startswith(".")]
+            if root.rstrip("/").count("/") - base_depth + 1 >= MAC_SCAN_DEPTH:
+                dirs[:] = []
+
+    return apps
+
+
+def scan_apps_linux() -> dict:
+    """Шукає .desktop-файли у стандартних каталогах Linux."""
+    apps = {}
+    directory = "/usr/share/applications"
+
+    if os.path.isdir(directory):
+        for entry in os.listdir(directory):
+            if entry.lower().endswith(".desktop"):
+                name = entry[:-8]
+                apps.setdefault(name.lower(), {"name": name, "path": os.path.join(directory, entry)})
 
     return apps
 
@@ -158,8 +182,10 @@ def list_installed_apps() -> list:
             apps.setdefault(key, value)
         for key, value in scan_program_files_windows().items():
             apps.setdefault(key, value)
+    elif system == "Darwin":
+        apps.update(scan_apps_mac())
     else:
-        apps.update(scan_apps_mac_linux())
+        apps.update(scan_apps_linux())
 
     return list(apps.values())
 
@@ -195,7 +221,7 @@ LATIN_SOUND_RULES = (
 
 
 def phonetic_fold(text: str) -> str:
-    """Приводить назву до спрощеного латинського звучання (хром -> hrom, chrome -> hrom)."""
+    """Перетворює назву на спрощене латинське звучання."""
     text = "".join(CYRILLIC_TO_LATIN.get(ch, ch) for ch in text.lower())
 
     for old, new in LATIN_SOUND_RULES:
@@ -214,7 +240,7 @@ def raw_match_score(candidate: str, app_name: str) -> float:
 
 
 def app_match_score(candidate: str, app_name: str) -> float:
-    """Обчислює оцінку схожості назв (враховує, що вимовлене кирилицею може бути написане латиницею)."""
+    """Обчислює схожість назв із фонетичним зіставленням."""
     candidate = candidate.lower().strip()
     app_name = app_name.lower().strip()
 
@@ -243,7 +269,7 @@ def find_matching_apps(candidate: str, min_score: float = MIN_MATCH_SCORE, limit
     return [app for _, app in scored[:limit]]
 
 def normalize_app_path(path: str) -> str:
-    """Додає shell:AppsFolder до ідентифікаторів застосунків (AppUserModelID), які не є файлами."""
+    """Перетворює ідентифікатор застосунку на шлях Windows Store."""
     path = (path or "").strip()
 
     if platform.system() != "Windows":

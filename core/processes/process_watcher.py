@@ -120,10 +120,10 @@ def watch_launches(stdout=None, snapshot=snapshot_windows, sleep=time.sleep, clo
 
 
 def start_process_watcher_async(stdout=None):
-    """Запускає стеження у фоновому потоці (лише Windows)."""
-    if platform.system() != "Windows":
+    """Запускає стеження у фоновому потоці (Windows і macOS)."""
+    if platform.system() not in ("Windows", "Darwin"):
         if stdout:
-            stdout.write("Стеження за запусками поки підтримується лише на Windows, пропускаємо")
+            stdout.write("Стеження за запусками підтримується на Windows і macOS, пропускаємо")
         return None
 
     thread = threading.Thread(target=watch_launches, args=(stdout,), daemon=True)

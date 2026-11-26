@@ -1,3 +1,16 @@
 __pycache__/
-venv/*.mp3
+*.pyc
+venv/
+.DS_Store
+
+# бази даних: створюються командами migrate / load_defaults і самим асистентом
+db.sqlite3
+db.sqlite3-journal
 files_index.sqlite3*
+
+# кеш озвучення (генерується автоматично)
+*.mp3
+core/data/tts_cache/
+
+# особисті налаштування інтерфейсу
+core/data/ui_settings.json
